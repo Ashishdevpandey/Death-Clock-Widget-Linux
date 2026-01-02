@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <title>Death Clock Standalone</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #f4efe9;
+            --accent-primary: #5c4b43;
+            --accent-secondary: #dccbb5;
+            --accent-red: #8b0000;
+            --glass-bg: rgba(255, 255, 255, 0.6);
+            --glass-border: rgba(92, 75, 67, 0.1);
+            --text-main: #3e3228;
+            --text-muted: #8a7a6d;
+            --shadow-soft: 0 10px 40px rgba(92, 75, 67, 0.05);
+        }
+
+        * {
+            box-sizing: border-box;
+            outline: none;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Outfit', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Clock Column Wrapper */
+        .clock-column {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 30px;
+        }
+
+        /* Death Clock Section */
+        .death-clock-section {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            background: #FDF6E3;
+            border-radius: 50%;
+            border: 1px solid rgba(139, 94, 60, 0.2);
+            box-shadow: var(--shadow-soft);
+            width: 320px;
+            height: 320px;
+            position: relative;
+        }
+
+        .clock-container {
+            position: relative;
+            width: 280px;
+            height: 280px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .clock-ring {
+            z-index: 1;
+            position: absolute;
+            inset: 0;
+            margin: auto;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 0.65rem;
+            font-weight: 600;
+            color: rgba(139, 94, 60, 0.25);
+            transition: transform 1s cubic-bezier(0.4, 2.08, 0.55, 0.44);
+            pointer-events: none;
+        }
+
+        .clock-ring span {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform-origin: center center;
+            color: #000000 !important;
+            font-weight: 600 !important;
+            opacity: 0.15 !important;
+            text-align: center;
+            white-space: nowrap;
+            transition: opacity 0.3s;
+        }
+
+        .ring-seconds {
+            width: 280px;
+            height: 280px;
+            font-size: 0.65rem;
+        }
+
+        .ring-minutes {
+            width: 240px;
+            height: 240px;
+        }
+
+        .ring-hours {
+            width: 200px;
+            height: 200px;
+        }
+
+        .ring-days {
+            width: 160px;
+            height: 160px;
+            font-size: 0.65rem;
+        }
+
+        .ring-months {
+            width: 120px;
+            height: 120px;
+            font-size: 0.75rem;
+        }
+
+        .center-year {
+            position: absolute;
+            inset: 0;
+            margin: auto;
+            width: 80px;
+            height: 80px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 2rem;
+            font-weight: 800;
+            color: #000000;
+            z-index: 10;
+        }
+
+        .clock-ring span.active-label {
+            color: #000000 !important;
+            font-weight: 700 !important;
+            font-size: 1.1em !important;
+            opacity: 1 !important;
+            text-shadow: 0 0 2px rgba(255, 255, 255, 0.8);
+        }
+
+        .active-label div {
+            transform: rotate(-90deg);
+            display: inline-block;
+        }
+
+        .active-label::after {
+            content: attr(data-unit);
+            font-size: 0.5em;
+            vertical-align: super;
+            margin-left: 2px;
+            opacity: 0.6;
+            font-weight: 700;
+            color: #E74C3C;
+            transform: rotate(-90deg);
+            display: inline-block;
+        }
+
+        .countdown-display {
+            text-align: center;
+            margin-top: 20px;
+            width: 100%;
+        }
+
+        .countdown-title {
+            color: var(--text-muted);
+            font-size: 0.7rem;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            margin-bottom: 8px;
+        }
+
+        .countdown-timer {
+            font-size: 1.2rem;
+            font-weight: 700;
+            font-family: 'Courier New', monospace;
+            color: var(--text-main);
+        }
+
+        .countdown-timer span {
+            color: var(--accent-primary);
+        }
+
+        /* Settings Modal Styles */
+        .settings-btn {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            padding: 10px;
+            border-radius: 50%;
+            cursor: pointer;
+            color: var(--text-muted);
+            z-index: 20;
+        }
+
+        .settings-btn:hover {
+            background: #fff;
+            color: var(--accent-primary);
+        }
+
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(62, 50, 40, 0.4);
+            backdrop-filter: blur(5px);
+            z-index: 100;
+            display: none;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal {
+            background: #fff;
+            padding: 30px;
+            border-radius: 20px;
+            width: 90%;
+            max-width: 400px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.1);
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid var(--glass-border);
+            border-radius: 8px;
+            font-family: inherit;
+            color: var(--text-main);
+        }
+
+        .btn-save {
+            width: 100%;
+            padding: 12px;
+            background: var(--accent-primary);
+            color: #fff;
+            border: none;
+            border-radius: 10px;
+            font-size: 1rem;
+            cursor: pointer;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="settings-btn" onclick="openModal()">⚙️</div>
+
+    <div class="clock-column">
+        <!-- Death Clock -->
+        <div class="death-clock-section">
+            <div class="clock-container" id="clockContainer"></div>
+        </div>
+
+        <div class="countdown-display">
+            <div class="countdown-title">Life Remaining</div>
+            <div class="countdown-timer" id="countdown">Loading...</div>
+        </div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div class="modal-overlay" id="settingsModal" onclick="if(event.target === this) closeModal()">
+        <div class="modal">
+            <h2>Clock Settings</h2>
+            <div class="form-group">
+                <label>Set Target Date</label>
+                <input type="date" id="deathDateInput">
+            </div>
+            <button class="btn-save" onclick="saveSettings()">Save & Update</button>
+        </div>
+    </div>
+
+    <script>
+        const defaultDeathDate = "2085-01-01";
+        let targetDateStr = localStorage.getItem('deathDate') || defaultDeathDate;
+
+        const clockContainer = document.getElementById('clockContainer');
+        const centerYearEl = document.createElement('div');
+        centerYearEl.className = 'center-year';
+        centerYearEl.id = 'centerYear';
+        clockContainer.appendChild(centerYearEl);
+
+        const ringsConfig = [
+            { name: 'seconds', max: 60, radius: 140, label: 's' },
+            { name: 'minutes', max: 60, radius: 120, label: 'm' },
+            { name: 'hours', max: 24, radius: 100, label: 'h' },
+            { name: 'days', max: 31, radius: 80, label: 'd' },
+            { name: 'months', max: 12, radius: 60, label: 'mo' },
+        ];
+
+        ringsConfig.forEach(config => {
+            const ring = document.createElement('div');
+            ring.className = `clock-ring ring-${config.name}`;
+            const total = config.max;
+            const angleStep = 360 / total;
+
+            for (let i = 0; i < total; i++) {
+                const span = document.createElement('span');
+                let text = i.toString().padStart(2, '0');
+                if (config.name === 'months' || config.name === 'days') text = (i + 1).toString().padStart(2, '0');
+
+                const inner = document.createElement('div');
+                inner.textContent = text;
+                span.appendChild(inner);
+
+                span.setAttribute('data-unit', config.label);
+                span.style.transform = `translate(-50%, -50%) rotate(${i * angleStep}deg) translateY(-${config.radius}px)`;
+                ring.appendChild(span);
+            }
+            clockContainer.appendChild(ring);
+            config.el = ring;
+        });
+
+        function updateClock() {
+            const now = new Date();
+            const s = now.getSeconds();
+            const m = now.getMinutes();
+            const h = now.getHours();
+            const D = now.getDate() - 1;
+            const M = now.getMonth();
+            const Y = now.getFullYear();
+            centerYearEl.textContent = Y;
+
+            rotateRing('seconds', s);
+            rotateRing('minutes', m);
+            rotateRing('hours', h);
+            rotateRing('days', D);
+            rotateRing('months', M);
+
+            const deathDate = new Date(targetDateStr);
+            const diff = deathDate - now;
+
+            if (diff <= 0) {
+                document.getElementById('countdown').textContent = "Time's Up";
+            } else {
+                const dy = Math.floor(diff / (1000 * 60 * 60 * 24 * 365.25));
+                const dd = Math.floor((diff % (1000 * 60 * 60 * 24 * 365.25)) / (1000 * 60 * 60 * 24));
+                const dh = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+                const dm = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+                const ds = Math.floor((diff % (1000 * 60)) / 1000);
+                document.getElementById('countdown').innerHTML =
+                    `<span>${dy}</span>y <span>${dd}</span>d <span>${dh}</span>h <span>${dm}</span>m <span>${ds}</span>s`;
+            }
+        }
+
+        function rotateRing(name, value) {
+            const config = ringsConfig.find(r => r.name === name);
+            if (!config) return;
+            const total = config.max;
+            const angleStep = 360 / total;
+            const rotateVal = -(value * angleStep) + 90;
+
+            config.el.style.transform = `rotate(${rotateVal}deg)`;
+
+            Array.from(config.el.children).forEach((child, index) => {
+                if (index === value) {
+                    child.classList.add('active-label');
+                } else {
+                    child.classList.remove('active-label');
+                }
+            });
+        }
+
+        setInterval(updateClock, 1000);
+        updateClock();
+
+        function openModal() {
+            document.getElementById('settingsModal').style.display = 'flex';
+            document.getElementById('deathDateInput').value = targetDateStr;
+        }
+
+        function closeModal() {
+            document.getElementById('settingsModal').style.display = 'none';
+        }
+
+        function saveSettings() {
+            const val = document.getElementById('deathDateInput').value;
+            if (val) {
+                targetDateStr = val;
+                localStorage.setItem('deathDate', val);
+                updateClock();
+                closeModal();
+            }
+        }
+    </script>
+</body>
+
+</html>
